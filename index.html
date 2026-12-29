@@ -37,8 +37,8 @@ a{color:var(--gov)}
 <main dir="rtl" lang="ar">
 <header><h1>مرصد السيطرة في اليمن</h1><p class="mute">تتحدث تلقائيًا من المصادر المربوطة. الأخبار المعلّمة «ادعاء» غير مؤكدة.</p></header>
 <section><div id="map"></div>
-<div class="key"><span class="s-gov"><i></i>الحكومة</span><span class="s-hou"><i></i>الحوثيون</span><span class="s-dis"><i></i>متنازع</span><span>حلقة مفرغة = ادعاء</span></div>
-<p class="mute">الصور من الأقمار الصناعية أرشيفية وليست مباشرة. كل دائرة تمثل محافظة في موقع تقريبي، ولونها يعني وجود خبر عن مكان فيها، لا السيطرة عليها كلها.</p></section>
+<div class="key"><span class="s-gov"><i></i>الحكومة</span><span class="s-hou"><i></i>الحوثيون</span><span class="s-dis"><i></i>متنازع</span><span style="--c:#ffd23f"><i></i>جبهة نشطة</span><span>حلقة مفرغة = ادعاء</span></div>
+<p class="mute">الصور من الأقمار الصناعية أرشيفية وليست مباشرة. كل دائرة تمثل محافظة في موقع تقريبي، ولونها وضع عام تقريبي (خلفية يدوية بتاريخ 29 ديسمبر 2026)، وتتغير إذا ظهر خبر تلقائي. لا تعتمد عليها في السفر أو السلامة.</p></section>
 <section aria-live="polite"><h2 id="name"></h2><div id="info"></div></section>
 <section><h2>جرّب القواعد بعنوان خبر</h2>
 <form id="f">
@@ -56,6 +56,17 @@ var SRC=[["سبأ (الحكومة)","gov"],["سبأ (الحوثيين)","houthi"
 var PLACES=Object.keys(PART).concat(G.map(function(g){return g[0]}));
 var SIDES={gov:["القوات الحكومية","قوات الشرعية","الجيش اليمني"],houthi:["الحوثي","أنصار الله"]};
 var TAKE=["تحرر","تحرير","يسيطر","تسيطر","سيطرت","سيطرة","يستعيد","تستعيد","استعادت"],SKIP=["تنفي","ينفي","نفى","محاولة","تحاول","لم ","إفشال","تصد"];
+var BASE={},NOTE={
+"تعز":"أعنف الجبهات. الحكومة أعلنت في 27 و28 ديسمبر مكاسب منها جبل منظر في حيفان (ادعاء طرف واحد). قصف حوثي على المدينة حسب مكتب حكومي، وغارات حسب إعلام الحوثيين.",
+"لحج":"اشتباكات في المقاطرة والقبيطة وكرش حسب القوات الحكومية (27 و28 ديسمبر).",
+"مأرب":"قتال في جنوب وغرب المحافظة خلال ديسمبر، وغارات حكومية معلنة.",
+"الجوف":"اشتباكات في الجبهة الشرقية (25 ديسمبر).",
+"الضالع":"اشتباكات. آخر معلومة راجعتها تعود لأكتوبر.",
+"البيضاء":"اشتباكات وتقدم أعلنته الحكومة. آخر معلومة راجعتها تعود لأكتوبر."};
+Object.keys(NOTE).forEach(function(k){BASE[k]="front"});
+["صعدة","صنعاء","أمانة العاصمة","عمران","حجة","المحويت","ذمار","إب","ريمة","الحديدة"].forEach(function(k){BASE[k]="houthi";NOTE[k]="أغلبها تحت سيطرة الحوثيين. قد تتعرض لغارات."});
+["عدن","أبين","شبوة","حضرموت","المهرة","سقطرى"].forEach(function(k){BASE[k]="gov";NOTE[k]="تحت سيطرة الحكومة بشكل عام منذ أحداث يناير 2026."});
+var REF=[["الجزيرة 28 ديسمبر","https://www.aljazeera.com/news/2026/12/28/yemeni-government-forces-advance-in-taiz-lahij-whats-the-latest"],["يورونيوز 25 ديسمبر","https://arabic.euronews.com/2026/12/25/yemen-saudi-arabia-drone-houthis-hodeidah-port-bombardment-clashes"],["ويكيبيديا: الحرب في اليمن","https://en.wikipedia.org/wiki/Yemeni_civil_war_(2014%E2%80%93present)"],["ويكيبيديا: هجمات 2026","https://en.wikipedia.org/wiki/2026_Yemen_offensives"]];
 var claims=[],loaded={},sel="تعز";
 function has(t,l){return l.some(function(w){return t.indexOf(w)>-1})}
 function judge(){var out={};claims.forEach(function(c){(out[c.place]=out[c.place]||[]).push(c)});
@@ -79,7 +90,7 @@ function color(side){return side==="gov"?"#2bb0ee":side==="houthi"?"#ff7a2f":"#c
 function render(){
   var d=data();if(layer)layer.clearLayers();
   if(map)G.forEach(function(g){var name=g[0],places=Object.keys(d).filter(function(p){return (PART[p]||p)===name});
-    var o={radius:8,color:"#fff",weight:name===sel?4:1.5,fillColor:"#222",fillOpacity:.5};
+    var b=BASE[name],o={radius:11,color:"#fff",weight:name===sel?4:1.5,fillColor:b==="front"?"#ffd23f":color(b),fillOpacity:.85};
     if(places.length){var first=d[places[0]],mixed=places.some(function(p){return d[p].side!==first.side||d[p].status!==first.status});
       var c=color(mixed?null:first.side);o.radius=13;o.fillColor=c;o.fillOpacity=.9;
       if(!mixed&&first.status==="ادعاء"){o.color=c;o.weight=5;o.fillOpacity=.1}}
@@ -87,7 +98,10 @@ function render(){
       .on("click",function(){sel=name;render()}).addTo(layer)});
   $("name").textContent=sel;var info=$("info");info.textContent="";
   var mine=Object.keys(d).filter(function(p){return (PART[p]||p)===sel});
-  if(!mine.length)node("p","لا توجد أخبار لهذه المحافظة.",info).className="mute";
+  node("p",NOTE[sel]||"",info);
+  var src=node("p","خلفية يدوية، آخر مراجعة 29 ديسمبر 2026. المصادر: ",info);src.className="mute";
+  REF.forEach(function(r){var a=node("a",r[0]+" ",src);a.href=r[1];a.target="_blank";a.rel="noopener"});
+  if(!mine.length)node("p","لا توجد أخبار تلقائية جديدة.",info).className="mute";
   mine.forEach(function(p){var r=d[p];node("strong",p+": "+r.status+" "+who(r.side),info);var u=node("ul","",info);
     (r.evidence||[]).forEach(function(e){node("li",e.source+": "+e.title,u)})});
 }
