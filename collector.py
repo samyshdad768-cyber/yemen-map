@@ -81,12 +81,16 @@ def fetch(source):
         title, date = item.findtext("title"), item.findtext("pubDate")
         if not title or not date:
             continue
+        # للتشخيص: اطبع العناوين التي ذكرت مكانًا نتابعه
+        if any(p in title for p in PLACES):
+            print("  خبر عن مكان متابَع:", source["name"], "|", " ".join(title.split()))
         when = parsedate_to_datetime(date)
         if when.tzinfo is None:
             when = when.replace(tzinfo=timezone.utc)
         for c in extract(re.sub(r"\s+", " ", title), source, when):
             c["link"] = item.findtext("link")
             claims.append(c)
+    print(source["name"], "- عدد الأخبار:", len(root.findall(".//item")), "- الادعاءات:", len(claims))
     return claims
 
 
