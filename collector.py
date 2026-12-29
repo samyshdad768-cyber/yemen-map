@@ -15,7 +15,7 @@ SOURCES = [
     {"name": "سبأ (الحكومة)", "side": "gov", "rss": "https://www.sabanew.net/rss.php?lang=ar"},
     {"name": "سبأ (الحوثيين)", "side": "houthi", "rss": ""},
     {"name": "الجزيرة نت", "side": None, "rss": "https://www.aljazeera.net/aljazeerarss/a7c186be-1baa-4bd4-9d80-a84db769f779/73d0e1b4-532f-45ef-b135-bfdff8b8cab9"},
-    {"name": "مصدر مستقل ثاني", "side": None, "rss": ""},
+    {"name": "BBC عربي", "side": None, "rss": "https://feeds.bbci.co.uk/arabic/rss.xml"},
 ]
 PLACES = ["المخا", "ذباب", "باب المندب", "جبل العروس", "تعز", "مأرب", "الجوف", "البيضاء", "الحديدة"]
 SIDES = {"gov": ["القوات الحكومية", "قوات الشرعية", "الجيش اليمني"], "houthi": ["الحوثي", "أنصار الله"]}
