@@ -1,0 +1,93 @@
+<!doctype html>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>مرصد السيطرة في اليمن</title>
+<meta name="claude:search" content="تصميم تطبيق عربي لمتابعة السيطرة في محافظات اليمن. تجرّب عنوان خبر أو تحمّل ملف status.json فتظهر المحافظة مؤكدة أو ادعاءً أو متنازعًا عليها.">
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Arabic:wght@400;700&display=swap">
+<style>
+/* layout: schematic governorate grid, details of the chosen one, then data input */
+:root{--bg:#eef1f2;--card:#fff;--fg:#17232b;--mute:#5b6b74;--line:#d3dbdf;--gov:#146c94;--hou:#c8561b;--dis:#77838a;--on:#fff}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#10171c;--card:#19232a;--fg:#e7edf0;--mute:#9aabb4;--line:#2c3a43;--gov:#3a9cc7;--hou:#ea7b3e;--dis:#8b979e;--on:#0b1013;color-scheme:dark}}
+:root[data-theme="dark"]{--bg:#10171c;--card:#19232a;--fg:#e7edf0;--mute:#9aabb4;--line:#2c3a43;--gov:#3a9cc7;--hou:#ea7b3e;--dis:#8b979e;--on:#0b1013;color-scheme:dark}
+body{background:var(--bg);color:var(--fg);font:15px/1.7 "IBM Plex Sans Arabic",system-ui,sans-serif}
+main{max-width:720px;margin:auto;display:grid;gap:14px;padding-block:18px;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px))}
+h1{font-size:23px;margin:0}h2{font-size:16px;margin:0 0 8px}p{margin:0}
+.mute{color:var(--mute);font-size:13px}
+section{background:var(--card);border:1px solid var(--line);border-radius:8px;padding:12px;min-width:0}
+#grid{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:4px}
+button,select,input{font:inherit;color:var(--fg);background:var(--bg);border:1px solid var(--line);border-radius:6px;padding:7px 8px;min-width:0}
+button{cursor:pointer}
+#grid button{min-height:56px;font-size:12px;line-height:1.4;padding:2px}
+.s-gov{--c:var(--gov)}.s-hou{--c:var(--hou)}.s-dis{--c:var(--dis)}
+#grid .ok{background:var(--c);color:var(--on);font-weight:700}
+#grid .claim{background:repeating-linear-gradient(45deg,var(--c) 0 5px,var(--bg) 5px 12px);text-shadow:0 0 4px var(--bg),0 0 4px var(--bg);font-weight:700}
+#grid [aria-pressed=true]{outline:3px solid var(--fg);outline-offset:-1px}
+.key{display:flex;flex-wrap:wrap;gap:12px;margin-top:8px;font-size:13px}
+.key i{display:inline-block;width:12px;height:12px;margin-inline-end:5px;background:var(--c)}
+form{display:grid;gap:8px}
+ul{margin:6px 0 0;padding-inline-start:18px;overflow-wrap:anywhere}
+a{color:var(--gov)}
+</style>
+<main dir="rtl" lang="ar">
+<header><h1>مرصد السيطرة في اليمن</h1><p class="mute">تتحدث تلقائيًا من المصادر المربوطة. الأخبار المعلّمة «ادعاء» غير مؤكدة.</p></header>
+<section><div id="grid"></div>
+<div class="key"><span class="s-gov"><i></i>الحكومة</span><span class="s-hou"><i></i>الحوثيون</span><span class="s-dis"><i></i>متنازع</span><span>مخطط = ادعاء</span></div>
+<p class="mute">رسم تقريبي لمواقع المحافظات، وليس خريطة جغرافية. اللون يعني وجود خبر عن مكان داخل المحافظة، لا السيطرة عليها كلها.</p></section>
+<section aria-live="polite"><h2 id="name"></h2><div id="info"></div></section>
+<section><h2>جرّب القواعد بعنوان خبر</h2>
+<form id="f">
+<input id="t" required placeholder="عنوان الخبر" aria-label="عنوان الخبر">
+<select id="s" aria-label="المصدر"><option value="0">سبأ (الحكومة)</option><option value="1">سبأ (الحوثيين)</option><option value="2">مصدر مستقل 1</option><option value="3">مصدر مستقل 2</option></select>
+<button>حلّل الخبر</button></form><p id="msg" role="status"></p></section>
+<section><h2>أو حمّل نتيجة البرنامج</h2><input type="file" id="file" accept=".json" aria-label="ملف status.json"> <button id="reset">مسح</button></section>
+</main>
+<script>
+var $=function(i){return document.getElementById(i)};
+/* name, row, column (column 1 is the east side on screen in RTL) */
+var G=[["المهرة",2,1],["حضرموت",2,2],["شبوة",3,2],["سقطرى",5,1],["الجوف",1,3],["صعدة",1,4],["مأرب",2,3],["عمران",2,4],["حجة",2,5],["صنعاء",3,3],["أمانة العاصمة",3,4],["المحويت",3,5],["البيضاء",4,3],["ذمار",4,4],["الحديدة",4,5],["أبين",5,2],["الضالع",5,3],["إب",5,4],["ريمة",5,5],["عدن",6,3],["لحج",6,4],["تعز",6,5]];
+var PART={"المخا":"تعز","ذباب":"تعز","باب المندب":"تعز","جبل العروس":"تعز"};
+var SRC=[["سبأ (الحكومة)","gov"],["سبأ (الحوثيين)","houthi"],["مصدر مستقل 1",null],["مصدر مستقل 2",null]];
+var PLACES=Object.keys(PART).concat(G.map(function(g){return g[0]}));
+var SIDES={gov:["القوات الحكومية","قوات الشرعية","الجيش اليمني"],houthi:["الحوثي","أنصار الله"]};
+var TAKE=["تحرر","تحرير","يسيطر","تسيطر","سيطرت","سيطرة","يستعيد","تستعيد","استعادت"],SKIP=["تنفي","ينفي","نفى","محاولة","تحاول","لم ","إفشال","تصد"];
+var claims=[],loaded={},sel="تعز";
+function has(t,l){return l.some(function(w){return t.indexOf(w)>-1})}
+function judge(){var out={};claims.forEach(function(c){(out[c.place]=out[c.place]||[]).push(c)});
+  for(var p in out){var h=out[p],sides={},ind={},loser=false;h.forEach(function(c){sides[c.side]=1});
+    var k=Object.keys(sides);
+    if(k.length>1){out[p]={status:"متنازع",side:null,evidence:h};continue}
+    h.forEach(function(c){if(c.from===null)ind[c.source]=1;else if(c.from!==k[0])loser=true});
+    out[p]={status:loser||Object.keys(ind).length>1?"مؤكد":"ادعاء",side:k[0],evidence:h}}
+  return out}
+function data(){return Object.assign({},loaded,judge())}
+function node(tag,text,parent){var e=document.createElement(tag);if(text)e.textContent=text;parent.appendChild(e);return e}
+function who(s){return s==="gov"?"الحكومة":s==="houthi"?"الحوثيون":""}
+function render(){
+  var d=data();$("grid").textContent="";
+  G.forEach(function(g){var name=g[0],places=Object.keys(d).filter(function(p){return (PART[p]||p)===name});
+    var b=node("button",name,$("grid"));b.style.gridRow=g[1];b.style.gridColumn=g[2];b.setAttribute("aria-pressed",name===sel);
+    if(places.length){var first=d[places[0]],mixed=places.some(function(p){return d[p].side!==first.side||d[p].status!==first.status});
+      var side=mixed?null:first.side;
+      b.className=(side==="gov"?"s-gov":side==="houthi"?"s-hou":"s-dis")+(!mixed&&first.status==="ادعاء"?" claim":" ok")}
+    b.onclick=function(){sel=name;render()}});
+  $("name").textContent=sel;var info=$("info");info.textContent="";
+  var mine=Object.keys(d).filter(function(p){return (PART[p]||p)===sel});
+  if(!mine.length)node("p","لا توجد أخبار لهذه المحافظة.",info).className="mute";
+  mine.forEach(function(p){var r=d[p];node("strong",p+": "+r.status+" "+who(r.side),info);var u=node("ul","",info);
+    (r.evidence||[]).forEach(function(e){node("li",e.source+": "+e.title,u)})});
+}
+$("f").onsubmit=function(ev){ev.preventDefault();var t=$("t").value,s=SRC[$("s").value],msg=$("msg");
+  var named=Object.keys(SIDES).filter(function(k){return has(t,SIDES[k])});
+  var side=named.length===1?named[0]:named.length?null:s[1];
+  var found=PLACES.filter(function(p){return t.indexOf(p)>-1});
+  if(has(t,SKIP)){msg.textContent="تم تجاهله: فيه نفي أو محاولة.";return}
+  if(!has(t,TAKE)||!side||!found.length){msg.textContent="تم تجاهله: لم يتضح المكان أو الطرف أو السيطرة.";return}
+  found.forEach(function(p){claims.push({place:p,side:side,source:s[0],from:s[1],title:t})});
+  sel=PART[found[0]]||found[0];msg.textContent="أضيف للخريطة (تجربة منك، لا تُحفظ).";$("t").value="";render()};
+$("file").onchange=function(){var f=this.files[0];if(!f)return;var r=new FileReader();
+  r.onload=function(){try{var j=JSON.parse(r.result);for(var k in j)if(!j[k].status)throw 0;loaded=j;claims=[];$("msg").textContent="";render()}catch(e){$("msg").textContent="الملف ليس بصيغة status.json."}};r.readAsText(f)};
+$("reset").onclick=function(){claims=[];loaded={};$("file").value="";$("msg").textContent="";render()};
+render();
+fetch("status.json",{cache:"no-store"}).then(function(r){return r.json()}).then(function(j){loaded=j;render()}).catch(function(){$("msg").textContent="تعذر تحميل آخر تحديث."});
+</script>
