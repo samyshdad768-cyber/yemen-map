@@ -38,7 +38,7 @@ a{color:var(--gov)}
 <section><h2>جرّب القواعد بعنوان خبر</h2>
 <form id="f">
 <input id="t" required placeholder="عنوان الخبر" aria-label="عنوان الخبر">
-<select id="s" aria-label="المصدر"><option value="0">سبأ (الحكومة)</option><option value="1">سبأ (الحوثيين)</option><option value="2">مصدر مستقل 1</option><option value="3">مصدر مستقل 2</option></select>
+<select id="s" aria-label="المصدر"><option value="0">سبأ (الحكومة)</option><option value="1">سبأ (الحوثيين)</option><option value="2">الجزيرة نت</option><option value="3">BBC عربي</option></select>
 <button>حلّل الخبر</button></form><p id="msg" role="status"></p></section>
 <section><h2>أو حمّل نتيجة البرنامج</h2><input type="file" id="file" accept=".json" aria-label="ملف status.json"> <button id="reset">مسح</button></section>
 </main>
@@ -47,7 +47,7 @@ var $=function(i){return document.getElementById(i)};
 /* name, row, column (column 1 is the east side on screen in RTL) */
 var G=[["المهرة",2,1],["حضرموت",2,2],["شبوة",3,2],["سقطرى",5,1],["الجوف",1,3],["صعدة",1,4],["مأرب",2,3],["عمران",2,4],["حجة",2,5],["صنعاء",3,3],["أمانة العاصمة",3,4],["المحويت",3,5],["البيضاء",4,3],["ذمار",4,4],["الحديدة",4,5],["أبين",5,2],["الضالع",5,3],["إب",5,4],["ريمة",5,5],["عدن",6,3],["لحج",6,4],["تعز",6,5]];
 var PART={"المخا":"تعز","ذباب":"تعز","باب المندب":"تعز","جبل العروس":"تعز"};
-var SRC=[["سبأ (الحكومة)","gov"],["سبأ (الحوثيين)","houthi"],["مصدر مستقل 1",null],["مصدر مستقل 2",null]];
+var SRC=[["سبأ (الحكومة)","gov"],["سبأ (الحوثيين)","houthi"],["الجزيرة نت",null],["BBC عربي",null]];
 var PLACES=Object.keys(PART).concat(G.map(function(g){return g[0]}));
 var SIDES={gov:["القوات الحكومية","قوات الشرعية","الجيش اليمني"],houthi:["الحوثي","أنصار الله"]};
 var TAKE=["تحرر","تحرير","يسيطر","تسيطر","سيطرت","سيطرة","يستعيد","تستعيد","استعادت"],SKIP=["تنفي","ينفي","نفى","محاولة","تحاول","لم ","إفشال","تصد"];
