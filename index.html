@@ -5,7 +5,12 @@
 <meta name="claude:search" content="تصميم تطبيق عربي لمتابعة السيطرة في محافظات اليمن. تجرّب عنوان خبر أو تحمّل ملف status.json فتظهر المحافظة مؤكدة أو ادعاءً أو متنازعًا عليها.">
 <meta name="claude:viewport-fit-sides" content="cover">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Arabic:wght@400;700&display=swap">
+<link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
+<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
 <style>
+#map{height:440px;border-radius:6px;direction:ltr;z-index:0}
+.leaflet-tooltip.lbl{font:700 12px "IBM Plex Sans Arabic",sans-serif;background:rgba(0,0,0,.65);color:#fff;border:0;padding:0 5px}
+.leaflet-tooltip.lbl:before{display:none}
 /* layout: schematic governorate grid, details of the chosen one, then data input */
 :root{--bg:#eef1f2;--card:#fff;--fg:#17232b;--mute:#5b6b74;--line:#d3dbdf;--gov:#146c94;--hou:#c8561b;--dis:#77838a;--on:#fff}
 @media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#10171c;--card:#19232a;--fg:#e7edf0;--mute:#9aabb4;--line:#2c3a43;--gov:#3a9cc7;--hou:#ea7b3e;--dis:#8b979e;--on:#0b1013;color-scheme:dark}}
@@ -31,9 +36,9 @@ a{color:var(--gov)}
 </style>
 <main dir="rtl" lang="ar">
 <header><h1>مرصد السيطرة في اليمن</h1><p class="mute">تتحدث تلقائيًا من المصادر المربوطة. الأخبار المعلّمة «ادعاء» غير مؤكدة.</p></header>
-<section><div id="grid"></div>
-<div class="key"><span class="s-gov"><i></i>الحكومة</span><span class="s-hou"><i></i>الحوثيون</span><span class="s-dis"><i></i>متنازع</span><span>مخطط = ادعاء</span></div>
-<p class="mute">رسم تقريبي لمواقع المحافظات، وليس خريطة جغرافية. اللون يعني وجود خبر عن مكان داخل المحافظة، لا السيطرة عليها كلها.</p></section>
+<section><div id="map"></div>
+<div class="key"><span class="s-gov"><i></i>الحكومة</span><span class="s-hou"><i></i>الحوثيون</span><span class="s-dis"><i></i>متنازع</span><span>حلقة مفرغة = ادعاء</span></div>
+<p class="mute">الصور من الأقمار الصناعية أرشيفية وليست مباشرة. كل دائرة تمثل محافظة في موقع تقريبي، ولونها يعني وجود خبر عن مكان فيها، لا السيطرة عليها كلها.</p></section>
 <section aria-live="polite"><h2 id="name"></h2><div id="info"></div></section>
 <section><h2>جرّب القواعد بعنوان خبر</h2>
 <form id="f">
@@ -63,14 +68,23 @@ function judge(){var out={};claims.forEach(function(c){(out[c.place]=out[c.place
 function data(){return Object.assign({},loaded,judge())}
 function node(tag,text,parent){var e=document.createElement(tag);if(text)e.textContent=text;parent.appendChild(e);return e}
 function who(s){return s==="gov"?"الحكومة":s==="houthi"?"الحوثيون":""}
+var POS={"المهرة":[16.7,51.8],"حضرموت":[16.2,48.9],"شبوة":[14.8,47.0],"سقطرى":[12.5,53.9],"الجوف":[16.6,45.3],"صعدة":[16.94,43.76],"مأرب":[15.46,45.33],"عمران":[15.95,43.94],"حجة":[15.69,43.6],"صنعاء":[15.2,44.5],"أمانة العاصمة":[15.37,44.19],"المحويت":[15.47,43.55],"البيضاء":[14.0,45.57],"ذمار":[14.55,44.4],"الحديدة":[14.8,42.95],"أبين":[13.4,45.9],"الضالع":[13.7,44.73],"إب":[13.97,44.17],"ريمة":[14.65,43.7],"عدن":[12.8,45.03],"لحج":[13.06,44.6],"تعز":[13.58,44.02]};
+var map=null,layer=null;
+if(window.L){
+  map=L.map("map",{scrollWheelZoom:false}).fitBounds([[12.5,42.6],[17.5,49.5]]);
+  L.tileLayer("https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}",{maxZoom:17,attribution:"Imagery &copy; Esri, Maxar, Earthstar Geographics"}).addTo(map);
+  layer=L.layerGroup().addTo(map);
+}else $("map").textContent="تعذر تحميل الخريطة.";
+function color(side){return side==="gov"?"#2bb0ee":side==="houthi"?"#ff7a2f":"#c3ccd1"}
 function render(){
-  var d=data();$("grid").textContent="";
-  G.forEach(function(g){var name=g[0],places=Object.keys(d).filter(function(p){return (PART[p]||p)===name});
-    var b=node("button",name,$("grid"));b.style.gridRow=g[1];b.style.gridColumn=g[2];b.setAttribute("aria-pressed",name===sel);
+  var d=data();if(layer)layer.clearLayers();
+  if(map)G.forEach(function(g){var name=g[0],places=Object.keys(d).filter(function(p){return (PART[p]||p)===name});
+    var o={radius:8,color:"#fff",weight:name===sel?4:1.5,fillColor:"#222",fillOpacity:.5};
     if(places.length){var first=d[places[0]],mixed=places.some(function(p){return d[p].side!==first.side||d[p].status!==first.status});
-      var side=mixed?null:first.side;
-      b.className=(side==="gov"?"s-gov":side==="houthi"?"s-hou":"s-dis")+(!mixed&&first.status==="ادعاء"?" claim":" ok")}
-    b.onclick=function(){sel=name;render()}});
+      var c=color(mixed?null:first.side);o.radius=13;o.fillColor=c;o.fillOpacity=.9;
+      if(!mixed&&first.status==="ادعاء"){o.color=c;o.weight=5;o.fillOpacity=.1}}
+    L.circleMarker(POS[name],o).bindTooltip(name,{permanent:true,direction:"bottom",offset:[0,8],className:"lbl"})
+      .on("click",function(){sel=name;render()}).addTo(layer)});
   $("name").textContent=sel;var info=$("info");info.textContent="";
   var mine=Object.keys(d).filter(function(p){return (PART[p]||p)===sel});
   if(!mine.length)node("p","لا توجد أخبار لهذه المحافظة.",info).className="mute";
