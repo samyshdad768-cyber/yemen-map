@@ -1,156 +1,77 @@
 <!doctype html>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>مرصد السيطرة في اليمن</title>
-<meta name="claude:search" content="تصميم تطبيق عربي لمتابعة السيطرة في محافظات اليمن. تجرّب عنوان خبر أو تحمّل ملف status.json فتظهر المحافظة مؤكدة أو ادعاءً أو متنازعًا عليها.">
-<meta name="claude:viewport-fit-sides" content="cover">
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Arabic:wght@400;700&display=swap">
-<link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
-<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+<title>مرصد جبهات اليمن</title>
+<link rel="stylesheet" href="https://unpkg.com/maplibre-gl@4.7.1/dist/maplibre-gl.css">
+<script src="https://unpkg.com/maplibre-gl@4.7.1/dist/maplibre-gl.js"></script>
 <style>
-#map{height:440px;border-radius:6px;direction:ltr;z-index:0}
-.leaflet-tooltip.lbl{font:700 12px "IBM Plex Sans Arabic",sans-serif;background:rgba(0,0,0,.65);color:#fff;border:0;padding:0 5px}
-.leaflet-tooltip.lbl:before{display:none}
-.leaflet-marker-icon.front{border-radius:50%;border:3px solid #fff;background:#ffd23f;box-shadow:0 0 0 3px rgba(0,0,0,.6)}
-/* layout: schematic governorate grid, details of the chosen one, then data input */
-:root{--bg:#eef1f2;--card:#fff;--fg:#17232b;--mute:#5b6b74;--line:#d3dbdf;--gov:#146c94;--hou:#c8561b;--dis:#77838a;--on:#fff}
-@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#10171c;--card:#19232a;--fg:#e7edf0;--mute:#9aabb4;--line:#2c3a43;--gov:#3a9cc7;--hou:#ea7b3e;--dis:#8b979e;--on:#0b1013;color-scheme:dark}}
-:root[data-theme="dark"]{--bg:#10171c;--card:#19232a;--fg:#e7edf0;--mute:#9aabb4;--line:#2c3a43;--gov:#3a9cc7;--hou:#ea7b3e;--dis:#8b979e;--on:#0b1013;color-scheme:dark}
-body{background:var(--bg);color:var(--fg);font:15px/1.7 "IBM Plex Sans Arabic",system-ui,sans-serif}
-main{max-width:720px;margin:auto;display:grid;gap:14px;padding-block:18px;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px))}
-h1{font-size:23px;margin:0}h2{font-size:16px;margin:0 0 8px}p{margin:0}
-.mute{color:var(--mute);font-size:13px}
-section{background:var(--card);border:1px solid var(--line);border-radius:8px;padding:12px;min-width:0}
-#grid{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:4px}
-button,select,input{font:inherit;color:var(--fg);background:var(--bg);border:1px solid var(--line);border-radius:6px;padding:7px 8px;min-width:0}
-button{cursor:pointer}
-#grid button{min-height:56px;font-size:12px;line-height:1.4;padding:2px}
-.s-gov{--c:var(--gov)}.s-hou{--c:var(--hou)}.s-dis{--c:var(--dis)}
-#grid .ok{background:var(--c);color:var(--on);font-weight:700}
-#grid .claim{background:repeating-linear-gradient(45deg,var(--c) 0 5px,var(--bg) 5px 12px);text-shadow:0 0 4px var(--bg),0 0 4px var(--bg);font-weight:700}
-#grid [aria-pressed=true]{outline:3px solid var(--fg);outline-offset:-1px}
-.key{display:flex;flex-wrap:wrap;gap:12px;margin-top:8px;font-size:13px}
-.key i{display:inline-block;width:12px;height:12px;margin-inline-end:5px;background:var(--c)}
-.s-gov{--gov:#e0342f}.s-hou{--hou:#1f9d55}
-form{display:grid;gap:8px}
-ul{margin:6px 0 0;padding-inline-start:18px;overflow-wrap:anywhere}
-a{color:var(--gov)}
+html,body,#map{margin:0;height:100%;background:#0b1620}
+body{font:15px/1.7 system-ui,sans-serif;color:#fff}
+.panel{position:fixed;z-index:2;right:10px;left:10px;background:rgba(10,20,30,.88);border-radius:14px;padding:10px 14px}
+#top{top:10px}#top b{font-size:18px}
+#card{bottom:28px;background:#fff;color:#111;max-height:34%;overflow:auto}
+button{font:inherit;border:0;border-radius:20px;padding:4px 12px;margin:6px 0 0 6px;background:#24384a;color:#fff}
+i.k{display:inline-block;width:11px;height:11px;border-radius:3px;margin:0 8px 0 4px}
+.front{display:flex;flex-direction:column;align-items:center;cursor:pointer;font:700 12px system-ui;color:#fff}
+.front span{background:rgba(0,0,0,.75);border-radius:6px;padding:0 6px;white-space:nowrap}
+.front i{width:14px;height:14px;border-radius:50%;background:#ffd23f;border:3px solid #fff;margin-top:3px;box-shadow:0 0 0 0 #ffd23f;animation:p 1.6s infinite}
+@keyframes p{to{box-shadow:0 0 0 14px rgba(255,210,63,0)}}
+@media (prefers-reduced-motion:reduce){.front i{animation:none}}
+small{color:#777}
 </style>
-<main dir="rtl" lang="ar">
-<header><h1>مرصد السيطرة في اليمن</h1><p class="mute">تتحدث تلقائيًا من المصادر المربوطة. الأخبار المعلّمة «ادعاء» غير مؤكدة.</p></header>
-<section><p class="mute" id="when"></p><div id="map"></div>
-<div class="key"><span class="s-gov"><i></i>الحكومة</span><span class="s-hou"><i></i>الحوثيون</span><span style="--c:#ffd23f"><i></i>موقع جبهة (اضغط عليه)</span><span style="--c:#999"><i></i>محافظة مقسّمة</span><span>حلقة = ادعاء</span></div>
-<p class="mute">الصور من الأقمار الصناعية أرشيفية وليست مباشرة. حدود المحافظات من geoBoundaries. ولونها وضع عام تقريبي (خلفية يدوية بتاريخ 30 ديسمبر 2026)، وتتغير إذا ظهر خبر تلقائي. لا تعتمد عليها في السفر أو السلامة.</p></section>
-<section aria-live="polite"><h2 id="name"></h2><div id="info"></div></section>
-<section><h2>جرّب القواعد بعنوان خبر</h2>
-<form id="f">
-<input id="t" required placeholder="عنوان الخبر" aria-label="عنوان الخبر">
-<select id="s" aria-label="المصدر"><option value="0">سبأ (الحكومة)</option><option value="1">سبأ (الحوثيين)</option><option value="2">الجزيرة نت</option><option value="3">BBC عربي</option></select>
-<button>حلّل الخبر</button></form><p id="msg" role="status"></p></section>
-<section><h2>أو حمّل نتيجة البرنامج</h2><input type="file" id="file" accept=".json" aria-label="ملف status.json"> <button id="reset">مسح</button></section>
-</main>
+<body dir="rtl">
+<div id="map" dir="ltr"></div>
+<div class="panel" id="top"><b>مرصد جبهات اليمن</b><br>
+<i class="k" style="background:#ffd23f"></i>اشتباكات <i class="k" style="background:#e0342f"></i>الشرعية <i class="k" style="background:#1f9d55"></i>الحوثيين<br>
+<button id="taiz">تعز</button><button id="all">اليمن</button><button id="spin">دوّر</button><button id="col">إخفاء الألوان</button></div>
+<div class="panel" id="card" aria-live="polite">اضغط على أي نقطة صفراء لمعرفة ما يجري فيها. اسحب بإصبعين للإمالة والتدوير.<br><small>المواقع تقريبية. آخر مراجعة يدوية 30 ديسمبر 2026.</small></div>
 <script>
-var $=function(i){return document.getElementById(i)};
-/* name, row, column (column 1 is the east side on screen in RTL) */
-var G=[["المهرة",2,1],["حضرموت",2,2],["شبوة",3,2],["سقطرى",5,1],["الجوف",1,3],["صعدة",1,4],["مأرب",2,3],["عمران",2,4],["حجة",2,5],["صنعاء",3,3],["أمانة العاصمة",3,4],["المحويت",3,5],["البيضاء",4,3],["ذمار",4,4],["الحديدة",4,5],["أبين",5,2],["الضالع",5,3],["إب",5,4],["ريمة",5,5],["عدن",6,3],["لحج",6,4],["تعز",6,5]];
-var PART={"المخا":"تعز","ذباب":"تعز","باب المندب":"تعز","جبل العروس":"تعز"};
-var SRC=[["سبأ (الحكومة)","gov"],["سبأ (الحوثيين)","houthi"],["الجزيرة نت",null],["BBC عربي",null]];
-var PLACES=Object.keys(PART).concat(G.map(function(g){return g[0]}));
-var SIDES={gov:["القوات الحكومية","قوات الشرعية","الجيش اليمني"],houthi:["الحوثي","أنصار الله"]};
-var TAKE=["تحرر","تحرير","يسيطر","تسيطر","سيطرت","سيطرة","يستعيد","تستعيد","استعادت"],SKIP=["تنفي","ينفي","نفى","محاولة","تحاول","لم ","إفشال","تصد"];
-var BASE={},NOTE={
-"تعز":"مقسّمة بين الطرفين. أعنف الجبهات طوال ديسمبر، حول المدينة وفي حيفان وجبل صبر.",
-"لحج":"فيها جبهات: معارك في المقاطرة والقبيطة والمسيمير (7 إلى 29 ديسمبر).",
-"الضالع":"فيها جبهات: مواجهات في قعطبة والأزارق (7 و20 و29 ديسمبر).",
-"مأرب":"فيها جبهات: معارك في الجبهات الجنوبية والغربية والشمالية (1 إلى 28 ديسمبر).",
-"الجوف":"فيها جبهات: اشتباكات وغارات شرقي الحزم (7 و19 و25 ديسمبر).",
-"حجة":"جبهة حدودية أعلنت الحكومة عمليات فيها (19 و22 ديسمبر). أغلب المحافظة مع الحوثيين."};
-["لحج","الضالع","مأرب"].forEach(function(k){BASE[k]="gov"});["الجوف","حجة"].forEach(function(k){BASE[k]="houthi"});BASE["تعز"]="mixed";
-["صعدة","صنعاء","أمانة العاصمة","عمران","المحويت","ذمار","إب","ريمة","الحديدة","البيضاء"].forEach(function(k){BASE[k]="houthi";NOTE[k]="أغلبها تحت سيطرة الحوثيين. قد تتعرض لغارات."});
-NOTE["صعدة"]+=" الحكومة تقول إن عملياتها تشملها، ولم أجد ما يكفي من ديسمبر لاعتبارها متنازعًا عليها.";
-["عدن","أبين","شبوة","حضرموت","المهرة","سقطرى"].forEach(function(k){BASE[k]="gov";NOTE[k]="تحت سيطرة الحكومة بشكل عام."});
-NOTE["شبوة"]+=" ذُكرت ضمن الجبهات في 19 ديسمبر، ولم أعتبرها متنازعًا عليها من خبر واحد.";
-var REF=[["الجزيرة 1 ديسمبر","https://www.aljazeera.com/news/2026/12/1/yemeni-government-forces-attack-houthi-held-territory-as-battles-spread"],["الجزيرة نت 7 ديسمبر","https://www.aljazeera.net/news/2026/12/7/%D9%85%D8%B9%D8%A7%D8%B1%D9%83-%D9%88%D8%BA%D8%A7%D8%B1%D8%A7%D8%AA-%D8%B9%D9%84%D9%89-%D8%AC%D8%A8%D9%87%D8%A7%D8%AA-%D8%B9%D8%AF%D8%A9-%D8%A8%D8%A7%D9%84%D9%8A%D9%85%D9%86"],["الجزيرة نت 19 ديسمبر","https://www.aljazeera.net/news/liveblog/2026/12/19/%D8%A7%D9%84%D9%8A%D9%85%D9%86-%D9%85%D8%A8%D8%A7%D8%B4%D8%B1-%D8%A7%D8%B3%D8%AA%D9%87%D8%AF%D8%A7%D9%81-%D9%85%D8%AD%D8%B7%D8%A9-%D9%83%D9%87%D8%B1%D8%A8%D8%A7%D8%A1-%D9%81%D9%8A"],["يمن مونيتور 29 ديسمبر","https://www.yemenmonitor.com/Details/ArtMID/908/ArticleID/192438"]];
-var claims=[],loaded={},sel="تعز";
-function has(t,l){return l.some(function(w){return t.indexOf(w)>-1})}
-function judge(){var out={};claims.forEach(function(c){(out[c.place]=out[c.place]||[]).push(c)});
-  for(var p in out){var h=out[p],sides={},ind={},loser=false;h.forEach(function(c){sides[c.side]=1});
-    var k=Object.keys(sides);
-    if(k.length>1){out[p]={status:"متنازع",side:null,evidence:h};continue}
-    h.forEach(function(c){if(c.from===null)ind[c.source]=1;else if(c.from!==k[0])loser=true});
-    out[p]={status:loser||Object.keys(ind).length>1?"مؤكد":"ادعاء",side:k[0],evidence:h}}
-  return out}
-function data(){return Object.assign({},loaded,judge())}
-function node(tag,text,parent){var e=document.createElement(tag);if(text)e.textContent=text;parent.appendChild(e);return e}
-function who(s){return s==="gov"?"الحكومة":s==="houthi"?"الحوثيون":""}
-var POS={"المهرة":[16.7,51.8],"حضرموت":[16.2,48.9],"شبوة":[14.8,47.0],"سقطرى":[12.5,53.9],"الجوف":[16.6,45.3],"صعدة":[16.94,43.76],"مأرب":[15.46,45.33],"عمران":[15.95,43.94],"حجة":[15.69,43.6],"صنعاء":[15.2,44.5],"أمانة العاصمة":[15.37,44.19],"المحويت":[15.47,43.55],"البيضاء":[14.0,45.57],"ذمار":[14.55,44.4],"الحديدة":[14.8,42.95],"أبين":[13.4,45.9],"الضالع":[13.7,44.73],"إب":[13.97,44.17],"ريمة":[14.65,43.7],"عدن":[12.8,45.03],"لحج":[13.06,44.6],"تعز":[13.58,44.02]};
-var map=null,layer=null;
-if(window.L){
-  map=L.map("map",{scrollWheelZoom:false}).fitBounds([[12.5,42.6],[17.5,49.5]]);
-  L.tileLayer("https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}",{maxZoom:17,attribution:"Imagery &copy; Esri, Maxar, Earthstar Geographics"}).addTo(map);
-  layer=L.layerGroup().addTo(map);
-}else $("map").textContent="تعذر تحميل الخريطة.";
-function color(side){return side==="gov"?"#e0342f":side==="houthi"?"#1f9d55":"#ffd23f"}
-var geo=null,stamp="",areas=null,fitted=false;
-function take(j){geo=j._geo||geo;stamp=j._time||"";delete j._geo;delete j._time;loaded=j}
+var J="https://www.aljazeera.net/news/liveblog/2026/12/30/%D8%A7%D9%84%D9%8A%D9%85%D9%86-%D9%85%D8%A8%D8%A7%D8%B4%D8%B1-%D8%AA%D8%B5%D8%B9%D9%8A%D8%AF-%D8%B9%D8%B3%D9%83%D8%B1%D9%8A-%D8%A8%D8%AC%D8%A8%D9%87%D8%A7%D8%AA-%D8%AA%D8%B9%D8%B2";
+var M="https://www.yemenmonitor.com/Details/ArtMID/908/ArticleID/192438";
+var A="https://www.aljazeera.com/news/2026/12/28/yemeni-government-forces-advance-in-taiz-lahij-whats-the-latest";
+/* name, lat, lng, date, report, source */
+var F=[
+["مشرعة وحدنان (جبل صبر)",13.529,43.995,"30 ديسمبر","الحكومة أعلنت إحباط هجمات حوثية، وغارة حسب مراسل الجزيرة.",J],
+["جبل صبر",13.515,44.052,"30 ديسمبر","غارات ومواجهات عنيفة.",J],
+["جولة القصر، شرق تعز",13.585,44.036,"30 ديسمبر","استُهدفت بغارات.",J],
+["الحوبان",13.610,44.092,"30 ديسمبر","غارة جوية حسب إعلام الحوثيين.",J],
+["حيفان (جبل منظر)",13.317,44.271,"27 ديسمبر","الحكومة أعلنت سيطرتها على الجبل. ادعاء طرف واحد.",A],
+["المقاطرة",13.097,44.191,"29 ديسمبر","الحكومة أعلنت تقدمًا. ادعاء طرف واحد.",M],
+["المسيمير",13.439,44.663,"29 ديسمبر","مواجهات وقصف.",M],
+["الأزارق (تورصة)",13.669,44.588,"29 ديسمبر","الحكومة أعلنت تقدمًا. ادعاء طرف واحد.",M]];
+var GOV=["عدن","أبين","شبوة","حضرموت","المهرة","سقطرى","لحج","الضالع","مأرب"],
+HOU=["صعدة","صنعاء","أمانة العاصمة","عمران","المحويت","ذمار","إب","ريمة","الحديدة","البيضاء","الجوف","حجة"];
+var POS={"المهرة":[16.7,51.8],"حضرموت":[16.2,48.9],"شبوة":[14.8,47],"سقطرى":[12.5,53.9],"الجوف":[16.6,45.3],"صعدة":[16.94,43.76],"مأرب":[15.46,45.33],"عمران":[15.95,43.94],"حجة":[15.69,43.6],"صنعاء":[15.2,44.5],"أمانة العاصمة":[15.37,44.19],"المحويت":[15.47,43.55],"البيضاء":[14,45.57],"ذمار":[14.55,44.4],"الحديدة":[14.8,42.95],"أبين":[13.4,45.9],"الضالع":[13.7,44.73],"إب":[13.97,44.17],"ريمة":[14.65,43.7],"عدن":[12.8,45.03],"لحج":[13.06,44.6],"تعز":[13.58,44.02]};
+var card=document.getElementById("card"),colors=true,spinning=false;
+var map=new maplibregl.Map({container:"map",center:[44.1,13.45],zoom:10,pitch:68,bearing:-20,maxPitch:80,
+ style:{version:8,sources:{
+  sat:{type:"raster",tileSize:256,maxzoom:18,tiles:["https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}"],attribution:"Imagery © Esri, Maxar, Earthstar Geographics"},
+  dem:{type:"raster-dem",tileSize:256,maxzoom:14,encoding:"terrarium",tiles:["https://s3.amazonaws.com/elevation-tiles-prod/terrarium/{z}/{x}/{y}.png"],attribution:"Terrain: AWS Open Data"}},
+  layers:[{id:"sat",type:"raster",source:"sat"}],terrain:{source:"dem",exaggeration:1.5}}});
+map.addControl(new maplibregl.NavigationControl({visualizePitch:true}),"bottom-left");
+function node(tag,text,parent){var e=document.createElement(tag);e.textContent=text;parent.appendChild(e);return e}
+F.forEach(function(f){
+  var el=document.createElement("div");el.className="front";el.dir="rtl";node("span",f[0],el);node("i","",el);
+  el.onclick=function(){card.textContent="";node("b",f[0],card);node("div",f[4],card);
+    var s=node("small",f[3]+" 2026 · ",card),a=node("a","المصدر",s);a.href=f[5];a.target="_blank";a.rel="noopener";
+    map.flyTo({center:[f[2],f[1]],zoom:12.5,pitch:70})};
+  new maplibregl.Marker({element:el,anchor:"bottom"}).setLngLat([f[2],f[1]]).addTo(map)});
 function inRing(x,y,r){var c=false;for(var i=0,k=r.length-1;i<r.length;k=i++){if((r[i][1]>y)!==(r[k][1]>y)&&x<(r[k][0]-r[i][0])*(y-r[i][1])/(r[k][1]-r[i][1])+r[i][0])c=!c}return c}
-function polys(f){return f.geometry.type==="Polygon"?[f.geometry.coordinates]:f.geometry.coordinates}
-function owner(f){var found=null;G.forEach(function(g){var p=POS[g[0]];if(polys(f).some(function(r){return inRing(p[1],p[0],r[0])&&!r.slice(1).some(function(h){return inRing(p[1],p[0],h)})}))found=found||g[0]});return found}
-function stripes(){var svg=document.querySelector("#map .leaflet-overlay-pane svg");if(!svg||svg.querySelector("#mix"))return;
-  svg.insertAdjacentHTML("afterbegin",'<defs><pattern id="mix" patternUnits="userSpaceOnUse" width="14" height="14" patternTransform="rotate(45)"><rect width="14" height="14" fill="#e0342f"/><rect width="7" height="14" fill="#1f9d55"/></pattern></defs>')}
-function drawAreas(d){
-  if(!geo)return;
-  if(areas)areas.remove();
-  areas=L.geoJSON({type:"FeatureCollection",features:geo},{
-    style:function(f){var n=owner(f),r=d[n],s=BASE[n];if(r&&r.status==="مؤكد")s=r.side;if(r&&r.status==="متنازع")s="front";
-      return {color:"#fff",weight:n===sel?4:1.2,fillColor:s==="front"?"url(#mix)":s==="mixed"?"#999":s?color(s):"#888",fillOpacity:.45}},
-    onEachFeature:function(f,l){var n=owner(f);if(!n)return;l.on("click",function(){sel=n;render()})}
-  }).addTo(map);
-  areas.bringToBack();stripes();
-  if(!fitted){map.fitBounds(areas.getBounds());fitted=true}
-}
-/* مواقع الجبهات: الإحداثيات لمركز البلدة أو المديرية، وليست خط التماس */
-var FRONTS=[["جبل صبر","تعز",13.515,44.052,"اشتباكات وغارات (25 و28 ديسمبر)"],["حيفان (جبل منظر)","تعز",13.317,44.271,"الحكومة أعلنت سيطرتها على الجبل (27 ديسمبر)"],["المقاطرة","لحج",13.097,44.191,"الحكومة أعلنت تقدمًا (29 ديسمبر)"],["القبيطة","لحج",13.33,44.513,"غارات ومواجهات (27 و29 ديسمبر)"],["كرش","لحج",13.36,44.517,"قتال حسب الحكومة (27 ديسمبر)"],["المسيمير","لحج",13.439,44.663,"مواجهات وقصف (7 و29 ديسمبر)"],["الأزارق (تورصة)","الضالع",13.669,44.588,"الحكومة أعلنت تقدمًا (29 ديسمبر)"],["الفاخر","الضالع",13.851,44.703,"هجمات حوثية صُدّت حسب الحكومة (7 ديسمبر)"],["مجزر","مأرب",15.821,44.776,"غارات وقصف (7 ديسمبر)"],["شرق الحزم","الجوف",16.167,44.82,"غارات وقصف (7 ديسمبر)"],["حرض","حجة",16.404,43.063,"جبهة حدودية. الموقع من معلومات أكتوبر، وفي ديسمبر ذُكرت المحافظة فقط"]];
-var dots=null;
-function drawFronts(){
-  if(dots)dots.remove();dots=L.layerGroup().addTo(map);
-  FRONTS.forEach(function(f){
-    L.marker([f[2],f[3]],{icon:L.divIcon({className:"front",iconSize:[18,18]})}).bindTooltip(f[0],{direction:"top",className:"lbl"})
-      .bindPopup("<div dir='rtl'><b>"+f[0]+"</b><br>"+f[4]+"</div>").on("click",function(){sel=f[1];render()}).addTo(dots)});
-}
-function render(){
-  var d=data();if(layer)layer.clearLayers();if(map){drawAreas(d);if(!dots)drawFronts()}
-  if(map)G.forEach(function(g){var name=g[0],places=Object.keys(d).filter(function(p){return (PART[p]||p)===name});
-    var b=BASE[name],o={radius:geo?3:11,color:"#fff",weight:name===sel?3:1,fillColor:geo?"#fff":b==="front"?"#ffd23f":color(b),fillOpacity:.9};
-    if(places.length){var first=d[places[0]],mixed=places.some(function(p){return d[p].side!==first.side||d[p].status!==first.status});
-      var c=color(mixed?null:first.side);o.radius=13;o.fillColor=c;o.fillOpacity=.9;
-      if(!mixed&&first.status==="ادعاء"){o.color=c;o.weight=5;o.fillOpacity=.1}}
-    L.circleMarker(POS[name],o).bindTooltip(name,{permanent:!geo,direction:"bottom",offset:[0,8],className:"lbl"})
-      .on("click",function(){sel=name;render()}).addTo(layer)});
-  $("name").textContent=sel;var info=$("info");info.textContent="";
-  var mine=Object.keys(d).filter(function(p){return (PART[p]||p)===sel});
-  node("p",NOTE[sel]||"",info);
-  var src=node("p","خلفية يدوية، آخر مراجعة 30 ديسمبر 2026. المصادر: ",info);src.className="mute";
-  REF.forEach(function(r){var a=node("a",r[0]+" ",src);a.href=r[1];a.target="_blank";a.rel="noopener"});
-  if(!mine.length)node("p","لا توجد أخبار تلقائية جديدة.",info).className="mute";
-  mine.forEach(function(p){var r=d[p];node("strong",p+": "+r.status+" "+who(r.side),info);var u=node("ul","",info);
-    (r.evidence||[]).forEach(function(e){node("li",e.source+": "+e.title,u)})});
-}
-$("f").onsubmit=function(ev){ev.preventDefault();var t=$("t").value,s=SRC[$("s").value],msg=$("msg");
-  var named=Object.keys(SIDES).filter(function(k){return has(t,SIDES[k])});
-  var side=named.length===1?named[0]:named.length?null:s[1];
-  var found=PLACES.filter(function(p){return t.indexOf(p)>-1});
-  if(has(t,SKIP)){msg.textContent="تم تجاهله: فيه نفي أو محاولة.";return}
-  if(!has(t,TAKE)||!side||!found.length){msg.textContent="تم تجاهله: لم يتضح المكان أو الطرف أو السيطرة.";return}
-  found.forEach(function(p){claims.push({place:p,side:side,source:s[0],from:s[1],title:t})});
-  sel=PART[found[0]]||found[0];msg.textContent="أضيف للخريطة (تجربة منك، لا تُحفظ).";$("t").value="";render()};
-$("file").onchange=function(){var f=this.files[0];if(!f)return;var r=new FileReader();
-  r.onload=function(){try{var j=JSON.parse(r.result);take(j);for(var k in j)if(!j[k].status)throw 0;claims=[];$("msg").textContent="";render()}catch(e){$("msg").textContent="الملف ليس بصيغة status.json."}};r.readAsText(f)};
-$("reset").onclick=function(){claims=[];loaded={};$("file").value="";$("msg").textContent="";render()};
-render();
-var last="";
-function refresh(){fetch("status.json?t="+Date.now(),{cache:"no-store"}).then(function(r){return r.text()}).then(function(t){
-  if(t!==last){var j=JSON.parse(t);take(j);last=t;render()}
-  $("when").textContent="آخر جمع للأخبار: "+(stamp?new Date(stamp).toLocaleString("ar-SA-u-ca-gregory",{timeZone:"Asia/Riyadh"}):"غير معروف")+". الصفحة تفحص كل 20 ثانية."}).catch(function(){$("when").textContent="تعذر فحص التحديث."})}
-refresh();setInterval(refresh,20000);
+function owner(f){var g=f.geometry,p=g.type==="Polygon"?[g.coordinates]:g.coordinates;
+  return Object.keys(POS).filter(function(n){return p.some(function(r){return inRing(POS[n][1],POS[n][0],r[0])&&!r.slice(1).some(function(h){return inRing(POS[n][1],POS[n][0],h)})})})[0]}
+var loaded=false;
+map.on("load",function(){
+  fetch("status.json?t="+Date.now(),{cache:"no-store"}).then(function(r){return r.json()}).then(function(j){
+    if(!j._geo)return;
+    j._geo.forEach(function(f){var n=owner(f);f.properties={c:GOV.indexOf(n)>-1?"#e0342f":HOU.indexOf(n)>-1?"#1f9d55":"#999"}});
+    map.addSource("gov",{type:"geojson",data:{type:"FeatureCollection",features:j._geo}});
+    map.addLayer({id:"fill",type:"fill",source:"gov",paint:{"fill-color":["get","c"],"fill-opacity":.22}});
+    map.addLayer({id:"edge",type:"line",source:"gov",paint:{"line-color":"#fff","line-opacity":.6,"line-width":1}});
+    loaded=true}).catch(function(){})});
+document.getElementById("taiz").onclick=function(){map.flyTo({center:[44.05,13.5],zoom:11,pitch:68})};
+document.getElementById("all").onclick=function(){map.flyTo({center:[46,15],zoom:5.8,pitch:45,bearing:0})};
+function turn(){if(!spinning)return;map.setBearing(map.getBearing()+.15);requestAnimationFrame(turn)}
+document.getElementById("spin").onclick=function(){spinning=!spinning;this.textContent=spinning?"أوقف":"دوّر";turn()};
+document.getElementById("col").onclick=function(){if(!loaded)return;colors=!colors;
+  ["fill","edge"].forEach(function(l){map.setLayoutProperty(l,"visibility",colors?"visible":"none")});this.textContent=colors?"إخفاء الألوان":"إظهار الألوان"};
 </script>
