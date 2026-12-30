@@ -110,6 +110,23 @@ def test():
     print("نجحت كل الاختبارات")
 
 
+def borders():
+    """حدود المحافظات من geoBoundaries، مع تقريب الإحداثيات لتصغير الملف."""
+    def get(url):
+        req = urllib.request.Request(url, headers={"User-Agent": "yemen-map/0.1"})
+        return json.loads(urllib.request.urlopen(req, timeout=60).read())
+
+    def small(c):
+        return round(c, 3) if isinstance(c, (int, float)) else [small(x) for x in c]
+
+    meta = get("https://www.geoboundaries.org/api/current/gbOpen/YEM/ADM1/")
+    shapes = get(meta["simplifiedGeometryGeoJSON"])["features"]
+    print("حدود المحافظات:", len(shapes))
+    return [{"type": "Feature", "properties": {},
+             "geometry": {"type": f["geometry"]["type"], "coordinates": small(f["geometry"]["coordinates"])}}
+            for f in shapes]
+
+
 if __name__ == "__main__":
     if "--test" in sys.argv:
         test()
@@ -125,6 +142,12 @@ if __name__ == "__main__":
             print("تعذر الجلب:", s["name"], e)
     if not claims:
         print("لا توجد ادعاءات حاليًا")
+    out = judge(claims)
+    out["_time"] = datetime.now(timezone.utc).isoformat()
+    try:
+        out["_geo"] = borders()
+    except Exception as e:
+        print("تعذر جلب الحدود:", e)
     with open("status.json", "w", encoding="utf-8") as f:
-        json.dump(judge(claims), f, ensure_ascii=False, indent=2)
+        json.dump(out, f, ensure_ascii=False, separators=(",", ":"))
     print("تم تحديث status.json")
