@@ -30,15 +30,16 @@ button{cursor:pointer}
 #grid [aria-pressed=true]{outline:3px solid var(--fg);outline-offset:-1px}
 .key{display:flex;flex-wrap:wrap;gap:12px;margin-top:8px;font-size:13px}
 .key i{display:inline-block;width:12px;height:12px;margin-inline-end:5px;background:var(--c)}
+.s-gov{--gov:#e0342f}.s-hou{--hou:#1f9d55}
 form{display:grid;gap:8px}
 ul{margin:6px 0 0;padding-inline-start:18px;overflow-wrap:anywhere}
 a{color:var(--gov)}
 </style>
 <main dir="rtl" lang="ar">
 <header><h1>مرصد السيطرة في اليمن</h1><p class="mute">تتحدث تلقائيًا من المصادر المربوطة. الأخبار المعلّمة «ادعاء» غير مؤكدة.</p></header>
-<section><div id="map"></div>
-<div class="key"><span class="s-gov"><i></i>الحكومة</span><span class="s-hou"><i></i>الحوثيون</span><span class="s-dis"><i></i>متنازع</span><span style="--c:#ffd23f"><i></i>جبهة نشطة</span><span>حلقة مفرغة = ادعاء</span></div>
-<p class="mute">الصور من الأقمار الصناعية أرشيفية وليست مباشرة. كل دائرة تمثل محافظة في موقع تقريبي، ولونها وضع عام تقريبي (خلفية يدوية بتاريخ 29 ديسمبر 2026)، وتتغير إذا ظهر خبر تلقائي. لا تعتمد عليها في السفر أو السلامة.</p></section>
+<section><p class="mute" id="when"></p><div id="map"></div>
+<div class="key"><span class="s-gov"><i></i>الحكومة</span><span class="s-hou"><i></i>الحوثيون</span><span style="--c:repeating-linear-gradient(45deg,#e0342f 0 3px,#1f9d55 3px 6px)"><i></i>متنازع / جبهة</span><span>حلقة = ادعاء</span></div>
+<p class="mute">الصور من الأقمار الصناعية أرشيفية وليست مباشرة. حدود المحافظات من geoBoundaries. ولونها وضع عام تقريبي (خلفية يدوية بتاريخ 29 ديسمبر 2026)، وتتغير إذا ظهر خبر تلقائي. لا تعتمد عليها في السفر أو السلامة.</p></section>
 <section aria-live="polite"><h2 id="name"></h2><div id="info"></div></section>
 <section><h2>جرّب القواعد بعنوان خبر</h2>
 <form id="f">
@@ -86,11 +87,29 @@ if(window.L){
   L.tileLayer("https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}",{maxZoom:17,attribution:"Imagery &copy; Esri, Maxar, Earthstar Geographics"}).addTo(map);
   layer=L.layerGroup().addTo(map);
 }else $("map").textContent="تعذر تحميل الخريطة.";
-function color(side){return side==="gov"?"#2bb0ee":side==="houthi"?"#ff7a2f":"#c3ccd1"}
+function color(side){return side==="gov"?"#e0342f":side==="houthi"?"#1f9d55":"#ffd23f"}
+var geo=null,stamp="",areas=null,fitted=false;
+function take(j){geo=j._geo||geo;stamp=j._time||"";delete j._geo;delete j._time;loaded=j}
+function inRing(x,y,r){var c=false;for(var i=0,k=r.length-1;i<r.length;k=i++){if((r[i][1]>y)!==(r[k][1]>y)&&x<(r[k][0]-r[i][0])*(y-r[i][1])/(r[k][1]-r[i][1])+r[i][0])c=!c}return c}
+function polys(f){return f.geometry.type==="Polygon"?[f.geometry.coordinates]:f.geometry.coordinates}
+function owner(f){var found=null;G.forEach(function(g){var p=POS[g[0]];if(polys(f).some(function(r){return inRing(p[1],p[0],r[0])&&!r.slice(1).some(function(h){return inRing(p[1],p[0],h)})}))found=found||g[0]});return found}
+function stripes(){var svg=document.querySelector("#map .leaflet-overlay-pane svg");if(!svg||svg.querySelector("#mix"))return;
+  svg.insertAdjacentHTML("afterbegin",'<defs><pattern id="mix" patternUnits="userSpaceOnUse" width="14" height="14" patternTransform="rotate(45)"><rect width="14" height="14" fill="#e0342f"/><rect width="7" height="14" fill="#1f9d55"/></pattern></defs>')}
+function drawAreas(d){
+  if(!geo)return;
+  if(areas)areas.remove();
+  areas=L.geoJSON({type:"FeatureCollection",features:geo},{
+    style:function(f){var n=owner(f),r=d[n],s=BASE[n];if(r&&r.status==="مؤكد")s=r.side;if(r&&r.status==="متنازع")s="front";
+      return {color:"#fff",weight:n===sel?4:1.2,fillColor:s==="front"?"url(#mix)":s?color(s):"#888",fillOpacity:.6}},
+    onEachFeature:function(f,l){var n=owner(f);if(!n)return;l.on("click",function(){sel=n;render()})}
+  }).addTo(map);
+  areas.bringToBack();stripes();
+  if(!fitted){map.fitBounds(areas.getBounds());fitted=true}
+}
 function render(){
-  var d=data();if(layer)layer.clearLayers();
+  var d=data();if(layer)layer.clearLayers();if(map)drawAreas(d);
   if(map)G.forEach(function(g){var name=g[0],places=Object.keys(d).filter(function(p){return (PART[p]||p)===name});
-    var b=BASE[name],o={radius:11,color:"#fff",weight:name===sel?4:1.5,fillColor:b==="front"?"#ffd23f":color(b),fillOpacity:.85};
+    var b=BASE[name],o={radius:geo?3:11,color:"#fff",weight:name===sel?3:1,fillColor:geo?"#fff":b==="front"?"#ffd23f":color(b),fillOpacity:.9};
     if(places.length){var first=d[places[0]],mixed=places.some(function(p){return d[p].side!==first.side||d[p].status!==first.status});
       var c=color(mixed?null:first.side);o.radius=13;o.fillColor=c;o.fillOpacity=.9;
       if(!mixed&&first.status==="ادعاء"){o.color=c;o.weight=5;o.fillOpacity=.1}}
@@ -114,8 +133,12 @@ $("f").onsubmit=function(ev){ev.preventDefault();var t=$("t").value,s=SRC[$("s")
   found.forEach(function(p){claims.push({place:p,side:side,source:s[0],from:s[1],title:t})});
   sel=PART[found[0]]||found[0];msg.textContent="أضيف للخريطة (تجربة منك، لا تُحفظ).";$("t").value="";render()};
 $("file").onchange=function(){var f=this.files[0];if(!f)return;var r=new FileReader();
-  r.onload=function(){try{var j=JSON.parse(r.result);for(var k in j)if(!j[k].status)throw 0;loaded=j;claims=[];$("msg").textContent="";render()}catch(e){$("msg").textContent="الملف ليس بصيغة status.json."}};r.readAsText(f)};
+  r.onload=function(){try{var j=JSON.parse(r.result);take(j);for(var k in j)if(!j[k].status)throw 0;claims=[];$("msg").textContent="";render()}catch(e){$("msg").textContent="الملف ليس بصيغة status.json."}};r.readAsText(f)};
 $("reset").onclick=function(){claims=[];loaded={};$("file").value="";$("msg").textContent="";render()};
 render();
-fetch("status.json",{cache:"no-store"}).then(function(r){return r.json()}).then(function(j){loaded=j;render()}).catch(function(){$("msg").textContent="تعذر تحميل آخر تحديث."});
+var last="";
+function refresh(){fetch("status.json?t="+Date.now(),{cache:"no-store"}).then(function(r){return r.text()}).then(function(t){
+  if(t!==last){var j=JSON.parse(t);take(j);last=t;render()}
+  $("when").textContent="آخر جمع للأخبار: "+(stamp?new Date(stamp).toLocaleString("ar-SA-u-ca-gregory",{timeZone:"Asia/Riyadh"}):"غير معروف")+". الصفحة تفحص كل 20 ثانية."}).catch(function(){$("when").textContent="تعذر فحص التحديث."})}
+refresh();setInterval(refresh,20000);
 </script>
