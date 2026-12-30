@@ -23,7 +23,7 @@ small{color:#777}
 <div id="map" dir="ltr"></div>
 <div class="panel" id="top"><b>مرصد جبهات اليمن</b><br>
 <i class="k" style="background:#ffd23f"></i>اشتباكات <i class="k" style="background:#e0342f"></i>الشرعية <i class="k" style="background:#1f9d55"></i>الحوثيين<br>
-<button id="taiz">تعز</button><button id="all">اليمن</button><button id="spin">دوّر</button><button id="col">إخفاء الألوان</button></div>
+<button id="taiz">تعز</button><button id="all">اليمن</button><button id="spin">دوّر</button><button id="flat">مسطحة</button><button id="col">إخفاء الألوان</button></div>
 <div class="panel" id="card" aria-live="polite">اضغط على أي نقطة صفراء لمعرفة ما يجري فيها. اسحب بإصبعين للإمالة والتدوير.<br><small>المواقع تقريبية. آخر مراجعة يدوية 30 ديسمبر 2026.</small></div>
 <script>
 var J="https://www.aljazeera.net/news/liveblog/2026/12/30/%D8%A7%D9%84%D9%8A%D9%85%D9%86-%D9%85%D8%A8%D8%A7%D8%B4%D8%B1-%D8%AA%D8%B5%D8%B9%D9%8A%D8%AF-%D8%B9%D8%B3%D9%83%D8%B1%D9%8A-%D8%A8%D8%AC%D8%A8%D9%87%D8%A7%D8%AA-%D8%AA%D8%B9%D8%B2";
@@ -42,19 +42,21 @@ var F=[
 var GOV=["عدن","أبين","شبوة","حضرموت","المهرة","سقطرى","لحج","الضالع","مأرب"],
 HOU=["صعدة","صنعاء","أمانة العاصمة","عمران","المحويت","ذمار","إب","ريمة","الحديدة","البيضاء","الجوف","حجة"];
 var POS={"المهرة":[16.7,51.8],"حضرموت":[16.2,48.9],"شبوة":[14.8,47],"سقطرى":[12.5,53.9],"الجوف":[16.6,45.3],"صعدة":[16.94,43.76],"مأرب":[15.46,45.33],"عمران":[15.95,43.94],"حجة":[15.69,43.6],"صنعاء":[15.2,44.5],"أمانة العاصمة":[15.37,44.19],"المحويت":[15.47,43.55],"البيضاء":[14,45.57],"ذمار":[14.55,44.4],"الحديدة":[14.8,42.95],"أبين":[13.4,45.9],"الضالع":[13.7,44.73],"إب":[13.97,44.17],"ريمة":[14.65,43.7],"عدن":[12.8,45.03],"لحج":[13.06,44.6],"تعز":[13.58,44.02]};
-var card=document.getElementById("card"),colors=true,spinning=false;
-var map=new maplibregl.Map({container:"map",center:[44.1,13.45],zoom:10,pitch:68,bearing:-20,maxPitch:80,
+var card=document.getElementById("card"),colors=true,spinning=false,is3d=true;
+var map=new maplibregl.Map({container:"map",center:[44.1,13.45],zoom:10,pitch:55,bearing:-20,maxPitch:65,maxZoom:14.5,
  style:{version:8,sources:{
-  sat:{type:"raster",tileSize:256,maxzoom:18,tiles:["https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}"],attribution:"Imagery © Esri, Maxar, Earthstar Geographics"},
-  dem:{type:"raster-dem",tileSize:256,maxzoom:14,encoding:"terrarium",tiles:["https://s3.amazonaws.com/elevation-tiles-prod/terrarium/{z}/{x}/{y}.png"],attribution:"Terrain: AWS Open Data"}},
-  layers:[{id:"sat",type:"raster",source:"sat"}],terrain:{source:"dem",exaggeration:1.5}}});
+  sat:{type:"raster",tileSize:256,maxzoom:17,tiles:["https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}"],attribution:"Imagery © Esri, Maxar, Earthstar Geographics"},
+  dem:{type:"raster-dem",tileSize:256,maxzoom:11,encoding:"terrarium",tiles:["https://s3.amazonaws.com/elevation-tiles-prod/terrarium/{z}/{x}/{y}.png"],attribution:"Terrain: AWS Open Data"},
+  shade:{type:"raster-dem",tileSize:256,maxzoom:11,encoding:"terrarium",tiles:["https://s3.amazonaws.com/elevation-tiles-prod/terrarium/{z}/{x}/{y}.png"]}},
+  layers:[{id:"sat",type:"raster",source:"sat"},{id:"hs",type:"hillshade",source:"shade",paint:{"hillshade-exaggeration":.25}}],terrain:{source:"dem",exaggeration:1.1}}});
 map.addControl(new maplibregl.NavigationControl({visualizePitch:true}),"bottom-left");
 function node(tag,text,parent){var e=document.createElement(tag);e.textContent=text;parent.appendChild(e);return e}
 F.forEach(function(f){
   var el=document.createElement("div");el.className="front";el.dir="rtl";node("span",f[0],el);node("i","",el);
   el.onclick=function(){card.textContent="";node("b",f[0],card);node("div",f[4],card);
     var s=node("small",f[3]+" 2026 · ",card),a=node("a","المصدر",s);a.href=f[5];a.target="_blank";a.rel="noopener";
-    map.flyTo({center:[f[2],f[1]],zoom:12.5,pitch:70})};
+    var g=node("a","شوفها في Google Earth",node("div","",card));g.href="https://earth.google.com/web/@"+f[1]+","+f[2]+",1500a,6000d,35y,0h,60t,0r";g.target="_blank";g.rel="noopener";
+    map.flyTo({center:[f[2],f[1]],zoom:12.3,pitch:is3d?55:0})};
   new maplibregl.Marker({element:el,anchor:"bottom"}).setLngLat([f[2],f[1]]).addTo(map)});
 function inRing(x,y,r){var c=false;for(var i=0,k=r.length-1;i<r.length;k=i++){if((r[i][1]>y)!==(r[k][1]>y)&&x<(r[k][0]-r[i][0])*(y-r[i][1])/(r[k][1]-r[i][1])+r[i][0])c=!c}return c}
 function owner(f){var g=f.geometry,p=g.type==="Polygon"?[g.coordinates]:g.coordinates;
@@ -68,10 +70,11 @@ map.on("load",function(){
     map.addLayer({id:"fill",type:"fill",source:"gov",paint:{"fill-color":["get","c"],"fill-opacity":.22}});
     map.addLayer({id:"edge",type:"line",source:"gov",paint:{"line-color":"#fff","line-opacity":.6,"line-width":1}});
     loaded=true}).catch(function(){})});
-document.getElementById("taiz").onclick=function(){map.flyTo({center:[44.05,13.5],zoom:11,pitch:68})};
-document.getElementById("all").onclick=function(){map.flyTo({center:[46,15],zoom:5.8,pitch:45,bearing:0})};
+document.getElementById("taiz").onclick=function(){map.flyTo({center:[44.05,13.5],zoom:11,pitch:is3d?55:0})};
+document.getElementById("all").onclick=function(){map.flyTo({center:[46,15],zoom:5.8,pitch:is3d?40:0,bearing:0})};
 function turn(){if(!spinning)return;map.setBearing(map.getBearing()+.15);requestAnimationFrame(turn)}
 document.getElementById("spin").onclick=function(){spinning=!spinning;this.textContent=spinning?"أوقف":"دوّر";turn()};
+document.getElementById("flat").onclick=function(){is3d=!is3d;map.setTerrain(is3d?{source:"dem",exaggeration:1.1}:null);map.easeTo({pitch:is3d?55:0});this.textContent=is3d?"مسطحة":"ثلاثية الأبعاد"};
 document.getElementById("col").onclick=function(){if(!loaded)return;colors=!colors;
   ["fill","edge"].forEach(function(l){map.setLayoutProperty(l,"visibility",colors?"visible":"none")});this.textContent=colors?"إخفاء الألوان":"إظهار الألوان"};
 </script>
