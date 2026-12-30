@@ -11,6 +11,7 @@
 #map{height:440px;border-radius:6px;direction:ltr;z-index:0}
 .leaflet-tooltip.lbl{font:700 12px "IBM Plex Sans Arabic",sans-serif;background:rgba(0,0,0,.65);color:#fff;border:0;padding:0 5px}
 .leaflet-tooltip.lbl:before{display:none}
+.leaflet-marker-icon.front{border-radius:50%;border:3px solid #fff;background:#ffd23f;box-shadow:0 0 0 3px rgba(0,0,0,.6)}
 /* layout: schematic governorate grid, details of the chosen one, then data input */
 :root{--bg:#eef1f2;--card:#fff;--fg:#17232b;--mute:#5b6b74;--line:#d3dbdf;--gov:#146c94;--hou:#c8561b;--dis:#77838a;--on:#fff}
 @media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#10171c;--card:#19232a;--fg:#e7edf0;--mute:#9aabb4;--line:#2c3a43;--gov:#3a9cc7;--hou:#ea7b3e;--dis:#8b979e;--on:#0b1013;color-scheme:dark}}
@@ -38,7 +39,7 @@ a{color:var(--gov)}
 <main dir="rtl" lang="ar">
 <header><h1>مرصد السيطرة في اليمن</h1><p class="mute">تتحدث تلقائيًا من المصادر المربوطة. الأخبار المعلّمة «ادعاء» غير مؤكدة.</p></header>
 <section><p class="mute" id="when"></p><div id="map"></div>
-<div class="key"><span class="s-gov"><i></i>الحكومة</span><span class="s-hou"><i></i>الحوثيون</span><span style="--c:repeating-linear-gradient(45deg,#e0342f 0 3px,#1f9d55 3px 6px)"><i></i>متنازع / جبهة</span><span>حلقة = ادعاء</span></div>
+<div class="key"><span class="s-gov"><i></i>الحكومة</span><span class="s-hou"><i></i>الحوثيون</span><span style="--c:#ffd23f"><i></i>موقع جبهة (اضغط عليه)</span><span style="--c:#999"><i></i>محافظة مقسّمة</span><span>حلقة = ادعاء</span></div>
 <p class="mute">الصور من الأقمار الصناعية أرشيفية وليست مباشرة. حدود المحافظات من geoBoundaries. ولونها وضع عام تقريبي (خلفية يدوية بتاريخ 30 ديسمبر 2026)، وتتغير إذا ظهر خبر تلقائي. لا تعتمد عليها في السفر أو السلامة.</p></section>
 <section aria-live="polite"><h2 id="name"></h2><div id="info"></div></section>
 <section><h2>جرّب القواعد بعنوان خبر</h2>
@@ -58,13 +59,13 @@ var PLACES=Object.keys(PART).concat(G.map(function(g){return g[0]}));
 var SIDES={gov:["القوات الحكومية","قوات الشرعية","الجيش اليمني"],houthi:["الحوثي","أنصار الله"]};
 var TAKE=["تحرر","تحرير","يسيطر","تسيطر","سيطرت","سيطرة","يستعيد","تستعيد","استعادت"],SKIP=["تنفي","ينفي","نفى","محاولة","تحاول","لم ","إفشال","تصد"];
 var BASE={},NOTE={
-"تعز":"متنازع: أعنف الجبهات طوال ديسمبر، حول المدينة وفي حيفان وجبل صبر.",
-"لحج":"متنازع: معارك في المقاطرة والقبيطة والمسيمير (7 إلى 29 ديسمبر).",
-"الضالع":"متنازع: مواجهات في قعطبة والأزارق (7 و20 و29 ديسمبر).",
-"مأرب":"متنازع: معارك في الجبهات الجنوبية والغربية والشمالية (1 إلى 28 ديسمبر).",
-"الجوف":"متنازع: اشتباكات وغارات شرقي الحزم (7 و19 و25 ديسمبر).",
-"حجة":"متنازع: جبهة حدودية أعلنت الحكومة عمليات فيها (19 و22 ديسمبر). أغلب المحافظة مع الحوثيين."};
-Object.keys(NOTE).forEach(function(k){BASE[k]="front"});
+"تعز":"مقسّمة بين الطرفين. أعنف الجبهات طوال ديسمبر، حول المدينة وفي حيفان وجبل صبر.",
+"لحج":"فيها جبهات: معارك في المقاطرة والقبيطة والمسيمير (7 إلى 29 ديسمبر).",
+"الضالع":"فيها جبهات: مواجهات في قعطبة والأزارق (7 و20 و29 ديسمبر).",
+"مأرب":"فيها جبهات: معارك في الجبهات الجنوبية والغربية والشمالية (1 إلى 28 ديسمبر).",
+"الجوف":"فيها جبهات: اشتباكات وغارات شرقي الحزم (7 و19 و25 ديسمبر).",
+"حجة":"جبهة حدودية أعلنت الحكومة عمليات فيها (19 و22 ديسمبر). أغلب المحافظة مع الحوثيين."};
+["لحج","الضالع","مأرب"].forEach(function(k){BASE[k]="gov"});["الجوف","حجة"].forEach(function(k){BASE[k]="houthi"});BASE["تعز"]="mixed";
 ["صعدة","صنعاء","أمانة العاصمة","عمران","المحويت","ذمار","إب","ريمة","الحديدة","البيضاء"].forEach(function(k){BASE[k]="houthi";NOTE[k]="أغلبها تحت سيطرة الحوثيين. قد تتعرض لغارات."});
 NOTE["صعدة"]+=" الحكومة تقول إن عملياتها تشملها، ولم أجد ما يكفي من ديسمبر لاعتبارها متنازعًا عليها.";
 ["عدن","أبين","شبوة","حضرموت","المهرة","سقطرى"].forEach(function(k){BASE[k]="gov";NOTE[k]="تحت سيطرة الحكومة بشكل عام."});
@@ -102,20 +103,29 @@ function drawAreas(d){
   if(areas)areas.remove();
   areas=L.geoJSON({type:"FeatureCollection",features:geo},{
     style:function(f){var n=owner(f),r=d[n],s=BASE[n];if(r&&r.status==="مؤكد")s=r.side;if(r&&r.status==="متنازع")s="front";
-      return {color:"#fff",weight:n===sel?4:1.2,fillColor:s==="front"?"url(#mix)":s?color(s):"#888",fillOpacity:.6}},
+      return {color:"#fff",weight:n===sel?4:1.2,fillColor:s==="front"?"url(#mix)":s==="mixed"?"#999":s?color(s):"#888",fillOpacity:.45}},
     onEachFeature:function(f,l){var n=owner(f);if(!n)return;l.on("click",function(){sel=n;render()})}
   }).addTo(map);
   areas.bringToBack();stripes();
   if(!fitted){map.fitBounds(areas.getBounds());fitted=true}
 }
+/* مواقع الجبهات: الإحداثيات لمركز البلدة أو المديرية، وليست خط التماس */
+var FRONTS=[["جبل صبر","تعز",13.515,44.052,"اشتباكات وغارات (25 و28 ديسمبر)"],["حيفان (جبل منظر)","تعز",13.317,44.271,"الحكومة أعلنت سيطرتها على الجبل (27 ديسمبر)"],["المقاطرة","لحج",13.097,44.191,"الحكومة أعلنت تقدمًا (29 ديسمبر)"],["القبيطة","لحج",13.33,44.513,"غارات ومواجهات (27 و29 ديسمبر)"],["كرش","لحج",13.36,44.517,"قتال حسب الحكومة (27 ديسمبر)"],["المسيمير","لحج",13.439,44.663,"مواجهات وقصف (7 و29 ديسمبر)"],["الأزارق (تورصة)","الضالع",13.669,44.588,"الحكومة أعلنت تقدمًا (29 ديسمبر)"],["الفاخر","الضالع",13.851,44.703,"هجمات حوثية صُدّت حسب الحكومة (7 ديسمبر)"],["مجزر","مأرب",15.821,44.776,"غارات وقصف (7 ديسمبر)"],["شرق الحزم","الجوف",16.167,44.82,"غارات وقصف (7 ديسمبر)"],["حرض","حجة",16.404,43.063,"جبهة حدودية. الموقع من معلومات أكتوبر، وفي ديسمبر ذُكرت المحافظة فقط"]];
+var dots=null;
+function drawFronts(){
+  if(dots)dots.remove();dots=L.layerGroup().addTo(map);
+  FRONTS.forEach(function(f){
+    L.marker([f[2],f[3]],{icon:L.divIcon({className:"front",iconSize:[18,18]})}).bindTooltip(f[0],{direction:"top",className:"lbl"})
+      .bindPopup("<div dir='rtl'><b>"+f[0]+"</b><br>"+f[4]+"</div>").on("click",function(){sel=f[1];render()}).addTo(dots)});
+}
 function render(){
-  var d=data();if(layer)layer.clearLayers();if(map)drawAreas(d);
+  var d=data();if(layer)layer.clearLayers();if(map){drawAreas(d);if(!dots)drawFronts()}
   if(map)G.forEach(function(g){var name=g[0],places=Object.keys(d).filter(function(p){return (PART[p]||p)===name});
     var b=BASE[name],o={radius:geo?3:11,color:"#fff",weight:name===sel?3:1,fillColor:geo?"#fff":b==="front"?"#ffd23f":color(b),fillOpacity:.9};
     if(places.length){var first=d[places[0]],mixed=places.some(function(p){return d[p].side!==first.side||d[p].status!==first.status});
       var c=color(mixed?null:first.side);o.radius=13;o.fillColor=c;o.fillOpacity=.9;
       if(!mixed&&first.status==="ادعاء"){o.color=c;o.weight=5;o.fillOpacity=.1}}
-    L.circleMarker(POS[name],o).bindTooltip(name,{permanent:true,direction:"bottom",offset:[0,8],className:"lbl"})
+    L.circleMarker(POS[name],o).bindTooltip(name,{permanent:!geo,direction:"bottom",offset:[0,8],className:"lbl"})
       .on("click",function(){sel=name;render()}).addTo(layer)});
   $("name").textContent=sel;var info=$("info");info.textContent="";
   var mine=Object.keys(d).filter(function(p){return (PART[p]||p)===sel});
